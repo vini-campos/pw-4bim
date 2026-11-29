@@ -2,6 +2,7 @@
 include('config.php');
 include(DBAPI);
 include_once(ABSPATH . 'inc/auth.php');
+include_once ABSPATH . 'inc/validation.php';
 
 // quem já está logado não precisa ver a tela de login
 if (esta_logado()) {
@@ -32,14 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 			// sem JOIN: o nível de acesso está na própria tabela Usuarios
 			$stmt = $db->prepare(
-				"SELECT Id_Usu, Login_usu, Senha_usu, Ativo_usu, Foto_usu, Nivel_usu
+				"SELECT Id_Usu, Login_usu, Senha_usu, Ativo_usu, Foto_usu, Nivel_usu,
+					DataNasc_usu, CPF_usu, Rua_usu, Telefone_usu
 				FROM Usuarios
 				WHERE Login_usu = ?
 				LIMIT 1"
 			);
 			$stmt->bind_param('s', $loginDigitado);
 			$stmt->execute();
-			$stmt->bind_result($idUsu, $loginUsu, $hash, $ativo, $foto, $nivel);
+			$stmt->bind_result($idUsu, $loginUsu, $hash, $ativo, $foto, $nivel, $dataNascimento, $cpf, $rua, $telefone);
 			$achou = $stmt->fetch();
 			$stmt->close();
 			close_database($db);
@@ -54,6 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					// mantive "Admin"/"Comum" para não quebrar o que já checa o perfil
 					'perfil' => ($nivel === '1') ? 'Admin' : 'Comum',
 					'foto'   => $foto,   // pode ser null
+					'data_nascimento' => $dataNascimento,
+					'cpf' => $cpf !== null && $cpf !== '' ? formatar_cpf($cpf) : null,
+					'rua' => $rua,
+					'telefone' => formatar_telefone($telefone),
 				];
 				$_SESSION['csrf'] = bin2hex(random_bytes(32));
 				unset($_SESSION['message'], $_SESSION['type']);
@@ -90,11 +96,11 @@ if (!empty($_SESSION['message'])) {
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+	<link rel="icon" href="<?php echo BASEURL; ?>assets/img/favicon.jpeg" type="image/jpeg">
 	<link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/bootstrap.min.css">
 	<link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/all.min.css">
 	<link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/style.css?v=4">
-	<link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/login.css?v=5">
+	<link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/login.css?v=4">
 </head>
 
 <body class="auth-body">

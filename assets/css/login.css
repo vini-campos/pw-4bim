@@ -11,6 +11,19 @@ body.auth-body {
 }
 
 .auth { width: 100%; max-width: 380px; }
+.auth-register { max-width: 560px; }
+.auth-register .registration-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1rem;
+}
+.auth-register .registration-note {
+    grid-column: 1 / -1;
+    margin: 0 0 0.75rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+}
+.auth-register .registration-form > .btn { grid-column: 1 / -1; }
 
 .auth-brand {
     display: block;
@@ -37,3 +50,7 @@ body.auth-body {
 
 .auth-links { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1.25rem; font-size: 0.95rem; text-align: center; }
 .auth-footer { margin: 1.25rem 0 0; color: rgba(255, 255, 255, 0.78); font-size: 0.85rem; text-align: center; }
+
+@media (max-width: 520px) {
+    .auth-register .registration-form { display: block; }
+}

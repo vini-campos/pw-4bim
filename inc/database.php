@@ -138,6 +138,52 @@ function find_all($table, $orderBy = null)
 }
 
 /**
+ *  Pesquisa registros por trecho de texto em uma coluna, ordenando opcionalmente.
+ */
+function find_all_by_name($table, $nameColumn, $search, $orderBy = null)
+{
+	$search = trim((string) $search);
+	if ($search === '') {
+		return find_all($table, $orderBy);
+	}
+
+	$found = null;
+	$database = null;
+	$stmt = null;
+
+	try {
+		$database = open_database();
+		$sql = "SELECT * FROM " . identificador($table)
+			. " WHERE " . identificador($nameColumn) . " LIKE ? ESCAPE '!'";
+		if ($orderBy) {
+			$sql .= " ORDER BY " . identificador($orderBy);
+		}
+
+		$stmt = $database->prepare($sql);
+		$escapedSearch = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+		$pattern = '%' . $escapedSearch . '%';
+		$stmt->bind_param('s', $pattern);
+		$stmt->execute();
+		$result = $stmt->get_result();
+
+		if ($result->num_rows > 0) {
+			$found = $result->fetch_all(MYSQLI_ASSOC);
+		}
+		$stmt->close();
+	} catch (Exception $e) {
+		if ($stmt instanceof mysqli_stmt) {
+			$stmt->close();
+		}
+		erro_banco($e);
+	}
+
+	if ($database) {
+		close_database($database);
+	}
+	return $found;
+}
+
+/**
  *  Insere um registro. Retorna true se deu certo.
  */
 function save($table = null, $data = null)

@@ -2,16 +2,16 @@
 
 /** O nome do banco de dados*/
 // define('DB_NAME', 'wda_crud');
-const DB_NAME = "bd";
+const DB_NAME = "bd"; // hospedado: b7_43545932_funcionarios
 
 /** Usuário do banco de dados MySQL */
-define('DB_USER', 'root');
+define('DB_USER', 'root'); // hospedado: b7_43545932
 
 /** Senha do banco de dados MySQL */
-define('DB_PASSWORD', '');
+define('DB_PASSWORD', ''); // hospedado: Xx_414097879
 
 /** nome do host do MySQL */
-define('DB_HOST', 'localhost');
+define('DB_HOST', 'localhost'); // hospedado: sql103.byethost7.com
 
 /** caminho absoluto para a pasta do sistema **/
 if ( !defined('ABSPATH') )

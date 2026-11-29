@@ -10,9 +10,7 @@ $('#delete-modal').on('show.bs.modal', function (event) {
 
   var modal = $(this);
   modal.find('.modal-title').text(nome ? 'Excluir ' + rotulo + ': ' + nome : 'Excluir ' + rotulo + ' #' + id);
-  modal.find('.modal-body').text(nome
-    ? 'Deseja realmente excluir ' + nome + '?'
-    : 'Deseja realmente excluir este item?');
+  modal.find('.modal-body').text('Deseja realmente excluir este ' + rotulo.toLowerCase() + '?');
   modal.find('#confirm').attr('href', 'delete.php?id=' + id);
 })
 /**
@@ -42,6 +40,9 @@ function maskCpfCnpj(valor) {
 $('#cpf_cnpj').on('input', function () {
   $(this).val(maskCpfCnpj($(this).val()));
 });
+$('.cpf-mask').on('input', function () {
+  $(this).val(maskCpfCnpj($(this).val()));
+});
 
 /**
  * Bloqueia letras/símbolos em campos que só podem ter número
@@ -51,11 +52,25 @@ $('#zip_code, #phone, #mobile, #ie').on('input', function () {
   $(this).val($(this).val().replace(/\D/g, ''));
 });
 
+var sidebar = document.querySelector('.sidebar-nav');
+var sidebarToggle = document.querySelector('.sidebar-toggle');
+if (sidebar && sidebarToggle) {
+  sidebarToggle.addEventListener('click', function () {
+    var expanded = sidebar.classList.toggle('is-expanded');
+    sidebarToggle.setAttribute('aria-expanded', String(expanded));
+    sidebarToggle.setAttribute('aria-label', expanded ? 'Recolher menu' : 'Expandir menu');
+    if (!expanded) {
+      sidebarToggle.blur();
+    }
+  });
+}
+
 /**
  * Ao carregar a página (ex.: tela de edição), formata o que já
  * estiver preenchido, sem exigir que o usuário digite de novo.
  */
 $(function () {
   $('#cpf_cnpj').trigger('input');
+  $('.cpf-mask').trigger('input');
   $('#zip_code, #phone, #mobile, #ie').trigger('input');
 });

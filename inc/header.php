@@ -1,4 +1,6 @@
 <?php
+include_once __DIR__ . '/validation.php';
+
 $rotaAtual = $_SERVER['SCRIPT_NAME'] ?? '';
 if (strpos($rotaAtual, '/funcionarios/') !== false) {
     $secaoAtual = 'funcionarios';
@@ -12,6 +14,10 @@ if (strpos($rotaAtual, '/funcionarios/') !== false) {
 $navAtivo = function ($nome) use ($secaoAtual) {
     return $secaoAtual === $nome ? ' class="ativo" aria-current="page"' : '';
 };
+$horaLocal = (int) (new DateTimeImmutable('now', new DateTimeZone('-03:00')))->format('G');
+$cumprimento = $horaLocal >= 5 && $horaLocal < 12
+    ? 'Bom dia'
+    : ($horaLocal >= 12 && $horaLocal < 18 ? 'Boa tarde' : 'Boa noite');
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -25,62 +31,70 @@ $navAtivo = function ($nome) use ($secaoAtual) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+	<link rel="icon" href="<?php echo BASEURL; ?>assets/img/favicon.jpeg" type="image/jpeg">
     <link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/style.css?v=4">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>assets/css/style.css?v=11">
 </head>
 
 <body class="app-body">
-    <nav class="navbar navbar-expand-lg topnav" aria-label="Menu principal">
-        <div class="topnav-inner">
-            <a class="brand" href="<?php echo BASEURL; ?>index.php">
-                <span class="brand-name">Gerenciador</span>
-            </a>
+    <nav class="sidebar-nav" aria-label="Menu principal">
+        <a class="sidebar-brand" href="<?php echo BASEURL; ?>index.php" title="Gerenciador">
+            <i class="fa-solid fa-building" aria-hidden="true"></i>
+            <span class="sidebar-label">Gerenciador <br> de funcionários</span>
+        </a>
+        <button type="button" class="sidebar-toggle" aria-label="Expandir menu" aria-expanded="false">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
 
-            <button class="menu-toggle d-lg-none ms-auto" type="button" data-bs-toggle="collapse"
-                data-bs-target="#menu-principal" aria-controls="menu-principal" aria-expanded="false"
-                aria-label="Abrir menu">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+        <div class="sidebar-greeting"
+            title="<?php echo h($cumprimento . ', ' . (esta_logado() ? $_SESSION['usuario']['login'] : 'visitante')); ?>">
+            <i class="fa-solid fa-user" aria-hidden="true"></i>
+            <span class="sidebar-label">
+                <?php echo $cumprimento . ', ' . (esta_logado()
+                    ? h($_SESSION['usuario']['login'])
+                    : 'visitante'); ?>
+            </span>
+        </div>
 
-            <div class="collapse navbar-collapse" id="menu-principal">
-                <ul class="nav-topo">
-                    <li><a href="<?php echo BASEURL; ?>index.php"<?php echo $navAtivo('painel'); ?>>
-                            <i class="fa-solid fa-house"></i> Painel</a></li>
-                    <li><a href="<?php echo BASEURL; ?>funcionarios/"<?php echo $navAtivo('funcionarios'); ?>>
-                            <i class="fa-solid fa-users"></i> Funcionários</a></li>
-                    <li><a href="<?php echo BASEURL; ?>customers/"<?php echo $navAtivo('clientes'); ?>>
-                            <i class="fa-solid fa-address-book"></i> Clientes</a></li>
-                    <?php if (eh_admin()): ?>
-                        <li><a href="<?php echo BASEURL; ?>usuarios/"<?php echo $navAtivo('usuarios'); ?>>
-                                <i class="fa-solid fa-user-shield"></i> Usuários</a></li>
-                    <?php endif; ?>
-                </ul>
+        <ul class="nav-topo">
+            <li><a href="<?php echo BASEURL; ?>index.php"<?php echo $navAtivo('painel'); ?> title="Painel" aria-label="Painel">
+                    <i class="fa-solid fa-house"></i><span class="sidebar-label">Painel</span></a></li>
+            <li><a href="<?php echo BASEURL; ?>funcionarios/"<?php echo $navAtivo('funcionarios'); ?> title="Funcionários" aria-label="Funcionários">
+                    <i class="fa-solid fa-users"></i><span class="sidebar-label">Funcionários</span></a></li>
+            <li><a href="<?php echo BASEURL; ?>customers/"<?php echo $navAtivo('clientes'); ?> title="Clientes" aria-label="Clientes">
+                    <i class="fa-solid fa-address-book"></i><span class="sidebar-label">Clientes</span></a></li>
+            <?php if (eh_admin()): ?>
+                <li><a href="<?php echo BASEURL; ?>usuarios/"<?php echo $navAtivo('usuarios'); ?> title="Usuários" aria-label="Usuários">
+                        <i class="fa-solid fa-user-shield"></i><span class="sidebar-label">Usuários</span></a></li>
+            <?php endif; ?>
+        </ul>
 
-                <div class="topnav-user">
-                    <?php if (esta_logado()): ?>
-                        <?php $fotoMini = foto_usuario_url($_SESSION['usuario']['foto'] ?? null); ?>
-                        <button type="button" class="user-chip" data-bs-toggle="modal" data-bs-target="#perfil-modal">
-                            <?php if ($fotoMini): ?>
-                                <img src="<?php echo h($fotoMini); ?>" alt="">
-                            <?php else: ?>
-                                <span class="avatar-vazio" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
-                            <?php endif; ?>
-                            <span class="info">
-                                <strong><?php echo h($_SESSION['usuario']['login']); ?></strong>
-                                <small><?php echo h($_SESSION['usuario']['perfil']); ?></small>
-                            </span>
-                        </button>
+        <div class="sidebar-account">
+            <?php if (esta_logado()): ?>
+                <?php $fotoMini = foto_usuario_url($_SESSION['usuario']['foto'] ?? null); ?>
+                <button type="button" class="user-chip"
+                    data-bs-toggle="modal" data-bs-target="#perfil-modal"
+                    title="Perfil de <?php echo h($_SESSION['usuario']['login']); ?>"
+                    aria-label="Abrir perfil de <?php echo h($_SESSION['usuario']['login']); ?>">
+                    <?php if ($fotoMini): ?>
+                        <img src="<?php echo h($fotoMini); ?>" alt="">
                     <?php else: ?>
-                        <div class="topnav-guest">
-                            <a class="link-cadastro" href="<?php echo BASEURL; ?>cadastro.php">Criar acesso</a>
-                            <a class="btn btn-secondary" href="<?php echo BASEURL; ?>login.php">
-                                <i class="fa-solid fa-right-to-bracket"></i> Entrar</a>
-                        </div>
+                        <span class="avatar-vazio" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
                     <?php endif; ?>
-                </div>
-            </div>
+                    <span class="info sidebar-label">
+                        <strong><?php echo h($_SESSION['usuario']['login']); ?></strong>
+                        <small><?php echo h($_SESSION['usuario']['perfil']); ?></small>
+                    </span>
+                </button>
+            <?php else: ?>
+                <ul class="nav-topo sidebar-guest">
+                    <li><a href="<?php echo BASEURL; ?>cadastro.php" title="Criar acesso" aria-label="Criar acesso">
+                            <i class="fa-solid fa-user-plus"></i><span class="sidebar-label">Criar acesso</span></a></li>
+                    <li><a href="<?php echo BASEURL; ?>login.php" title="Entrar" aria-label="Entrar">
+                            <i class="fa-solid fa-right-to-bracket"></i><span class="sidebar-label">Entrar</span></a></li>
+                </ul>
+            <?php endif; ?>
         </div>
     </nav>
 
@@ -124,11 +138,23 @@ $navAtivo = function ($nome) use ($secaoAtual) {
                         <dt class="col-sm-4">ID</dt>
                         <dd class="col-sm-8">#<?php echo (int) $usuarioLogado['id']; ?></dd>
 
+                        <dt class="col-sm-4">Nascimento</dt>
+                        <dd class="col-sm-8"><?php echo h(formatar_data_nascimento($usuarioLogado['data_nascimento'] ?? '')); ?></dd>
+
+                        <dt class="col-sm-4">CPF</dt>
+                        <dd class="col-sm-8"><?php echo h(!empty($usuarioLogado['cpf']) ? $usuarioLogado['cpf'] : '—'); ?></dd>
+
+                        <dt class="col-sm-4">Rua</dt>
+                        <dd class="col-sm-8"><?php echo h($usuarioLogado['rua'] ?? '—'); ?></dd>
+
+                        <dt class="col-sm-4">Telefone</dt>
+                        <dd class="col-sm-8"><?php echo h($usuarioLogado['telefone'] ?? '—'); ?></dd>
+
                         <dt class="col-sm-4">Acesso</dt>
                         <dd class="col-sm-8">
                             <?php echo $ehAdmin
-                                ? 'Funcionários, clientes e usuários (acesso total).'
-                                : 'Funcionários e clientes (cadastrar, editar e excluir).'; ?>
+                                ? 'Acesso total.'
+                                : 'Funcionários e clientes.'; ?>
                         </dd>
                     </dl>
                 </div>

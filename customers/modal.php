@@ -8,7 +8,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                Deseja realmente excluir este item?
+                Deseja realmente excluir este cliente?
             </div>
             <div class="modal-footer">
                 <a id="confirm" class="btn btn-danger" href="#">

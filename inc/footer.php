@@ -10,6 +10,7 @@
     <script src="<?php echo BASEURL; ?>assets/js/bootstrap.bundle.min.js"></script>
     <script src="<?php echo BASEURL; ?>assets/js/all.min.js"></script>
     <script src="<?php echo BASEURL; ?>assets/js/main.js"></script>
+    <script src="<?php echo BASEURL; ?>assets/js/telefone.js"></script>
     <script src="<?php echo BASEURL; ?>assets/js/no-drag.js"></script>
 </body>
 

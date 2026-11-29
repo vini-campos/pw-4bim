@@ -23,18 +23,9 @@ try {
 }
 ?>
 
-<header class="page-heading">
-	<div>
-		<h1><?php echo esta_logado() ? 'Olá, ' . h($_SESSION['usuario']['login']) : 'Olá, visitante'; ?></h1>
-		<p class="page-description">
-			<?php echo esta_logado() ? 'Escolha por onde começar.' : 'Você pode consultar os cadastros. Entre para criar e editar.'; ?>
-		</p>
-	</div>
-</header>
-
 <?php if (!$erro): ?>
 
-	<div class="painel">
+	<div class="painel painel-home">
 
 		<div class="painel-linha">
 			<a href="<?php echo BASEURL; ?>funcionarios/" class="painel-card">

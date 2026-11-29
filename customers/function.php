@@ -4,12 +4,14 @@ ob_start();
 include('../config.php');
 include(DBAPI);
 include_once('../inc/auth.php');
+include_once __DIR__ . '/../inc/validation.php';
 
 const CLIENTES_TABELA = 'Cliente';
 const CLIENTES_PK = 'Id_Cli';
 
 $clientes = null;
 $cliente = null;
+$buscaCliente = '';
 
 /** (00) 00000-0000 ou (00) 0000-0000 */
 function formatTelefone($tel)
@@ -34,37 +36,17 @@ function formatCpf($cpf)
 	return substr($d, 0, 3) . '.' . substr($d, 3, 3) . '.' . substr($d, 6, 3) . '-' . substr($d, 9, 2);
 }
 
-/** Confere os dígitos verificadores do CPF */
-function validar_cpf($cpf)
-{
-	$cpf = preg_replace('/\D/', '', (string) $cpf);
-
-	if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf)) {
-		return false;
-	}
-
-	for ($t = 9; $t < 11; $t++) {
-		$soma = 0;
-		for ($c = 0; $c < $t; $c++) {
-			$soma += $cpf[$c] * (($t + 1) - $c);
-		}
-		$digito = ((10 * $soma) % 11) % 10;
-		if ($cpf[$c] != $digito) {
-			return false;
-		}
-	}
-	return true;
-}
-
 /** Pega só os campos permitidos do formulário */
 function dadosCliente($origem)
 {
+	$dataNascimento = $origem['DataNasc_Cli'] ?? '';
 	return [
 		'Nome_Cli'     => trim($origem['Nome_Cli'] ?? ''),
 		'Tel_Cli'      => preg_replace('/\D/', '', $origem['Tel_Cli'] ?? ''),
 		'CPF_Cli'      => preg_replace('/\D/', '', $origem['CPF_Cli'] ?? ''),
 		'Email_Cli'    => trim($origem['Email_Cli'] ?? ''),
 		'Endereco_Cli' => trim($origem['Endereco_Cli'] ?? ''),
+		'DataNasc_Cli' => is_string($dataNascimento) ? trim($dataNascimento) : '',
 	];
 }
 
@@ -77,6 +59,12 @@ function validarCliente($d, $idAtual = 0)
 		$erros[] = "O campo Nome é obrigatório.";
 	} elseif (mb_strlen($d['Nome_Cli']) > 100) {
 		$erros[] = "O Nome aceita no máximo 100 caracteres.";
+	}
+
+	if (!validar_data_nascimento($d['DataNasc_Cli'])) {
+		$erros[] = "Informe uma data de nascimento válida, que não seja futura.";
+	} elseif (!validar_idade_minima($d['DataNasc_Cli'], IDADE_MINIMA_NASCIMENTO)) {
+		$erros[] = "O cliente deve ter pelo menos 16 anos completos.";
 	}
 
 	if ($d['CPF_Cli'] === '') {
@@ -110,7 +98,7 @@ function validarCliente($d, $idAtual = 0)
 }
 
 /** Deixa os dados no formato que vai para o banco (CPF formatado, vazios viram NULL) */
-function prepararCliente($d)
+function prepararCliente($d, $foto = null)
 {
 	return [
 		'Nome_Cli'     => $d['Nome_Cli'],
@@ -118,7 +106,68 @@ function prepararCliente($d)
 		'CPF_Cli'      => formatCpf($d['CPF_Cli']),
 		'Email_Cli'    => $d['Email_Cli'] !== '' ? $d['Email_Cli'] : null,
 		'Endereco_Cli' => $d['Endereco_Cli'] !== '' ? $d['Endereco_Cli'] : null,
+		'DataNasc_Cli' => $d['DataNasc_Cli'],
+		'Foto_Cli'     => $foto,
 	];
+}
+
+function fotoClienteUrl($nomeArquivo)
+{
+	if (empty($nomeArquivo)) {
+		return null;
+	}
+	return BASEURL . 'uploads/clientes/' . rawurlencode(basename($nomeArquivo));
+}
+
+function uploadFotoCliente($fotoAtual = null)
+{
+	if (empty($_FILES['foto']['name']) || $_FILES['foto']['error'] === UPLOAD_ERR_NO_FILE) {
+		return $fotoAtual;
+	}
+
+	if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
+		definir_erro('Não foi possível enviar a foto do cliente.');
+		return false;
+	}
+
+	$extensao = strtolower(pathinfo($_FILES['foto']['name'], PATHINFO_EXTENSION));
+	if (!in_array($extensao, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+		definir_erro('Formato não permitido. Use JPG, PNG, GIF ou WEBP.');
+		return false;
+	}
+	if ($_FILES['foto']['size'] > 2 * 1024 * 1024) {
+		definir_erro('A foto deve ter no máximo 2MB.');
+		return false;
+	}
+	if (@getimagesize($_FILES['foto']['tmp_name']) === false) {
+		definir_erro('O arquivo enviado não é uma imagem válida.');
+		return false;
+	}
+
+	$pasta = ABSPATH . 'uploads/clientes/';
+	if (!is_dir($pasta) && !mkdir($pasta, 0755, true) && !is_dir($pasta)) {
+		definir_erro('Não foi possível preparar a pasta para salvar a foto.');
+		return false;
+	}
+
+	$nomeArquivo = bin2hex(random_bytes(8)) . '.' . $extensao;
+	if (!move_uploaded_file($_FILES['foto']['tmp_name'], $pasta . $nomeArquivo)) {
+		definir_erro('Não foi possível salvar a foto no servidor.');
+		return false;
+	}
+
+	return $nomeArquivo;
+}
+
+function apagarFotoCliente($nomeArquivo)
+{
+	if (empty($nomeArquivo)) {
+		return;
+	}
+	$caminho = ABSPATH . 'uploads/clientes/' . basename($nomeArquivo);
+	if (is_file($caminho)) {
+		unlink($caminho);
+	}
 }
 
 function definir_erro($mensagens)
@@ -130,8 +179,9 @@ function definir_erro($mensagens)
 /** Listagem (pública) */
 function index()
 {
-	global $clientes;
-	$clientes = find_all(CLIENTES_TABELA, 'Nome_Cli');
+	global $clientes, $buscaCliente;
+	$buscaCliente = isset($_GET['busca']) && is_string($_GET['busca']) ? trim($_GET['busca']) : '';
+	$clientes = find_all_by_name(CLIENTES_TABELA, 'Nome_Cli', $buscaCliente, 'Nome_Cli');
 }
 
 /** Visualização (pública) */
@@ -168,10 +218,16 @@ function add()
 		return;
 	}
 
-	if (save(CLIENTES_TABELA, prepararCliente($dados))) {
+	$foto = uploadFotoCliente();
+	if ($foto === false) {
+		return;
+	}
+
+	if (save(CLIENTES_TABELA, prepararCliente($dados, $foto))) {
 		header('location: index.php');
 		exit;
 	}
+	apagarFotoCliente($foto);
 }
 
 /** Edição (exige login) */
@@ -204,9 +260,22 @@ function edit()
 			return;
 		}
 
-		if (update(CLIENTES_TABELA, $id, prepararCliente($dados), CLIENTES_PK)) {
+		$foto = uploadFotoCliente($atual['Foto_Cli'] ?? null);
+		if ($foto === false) {
+			$cliente = array_merge($atual, $dados);
+			return;
+		}
+
+		$fotoMudou = $foto && $foto !== ($atual['Foto_Cli'] ?? null);
+		if (update(CLIENTES_TABELA, $id, prepararCliente($dados, $foto), CLIENTES_PK)) {
+			if ($fotoMudou) {
+				apagarFotoCliente($atual['Foto_Cli'] ?? null);
+			}
 			header('location: index.php');
 			exit;
+		}
+		if ($fotoMudou) {
+			apagarFotoCliente($foto);
 		}
 		$cliente = array_merge($atual, $dados);
 		return;
@@ -222,8 +291,11 @@ function delete($id = null)
 
 	$id = (int) $id;
 	if ($id > 0) {
-		if (find(CLIENTES_TABELA, $id, CLIENTES_PK)) {
-			remove(CLIENTES_TABELA, $id, CLIENTES_PK);
+		$atual = find(CLIENTES_TABELA, $id, CLIENTES_PK);
+		if ($atual) {
+			if (remove(CLIENTES_TABELA, $id, CLIENTES_PK)) {
+				apagarFotoCliente($atual['Foto_Cli'] ?? null);
+			}
 		} else {
 			$_SESSION['message'] = "Cliente não encontrado.";
 			$_SESSION['type'] = "warning";

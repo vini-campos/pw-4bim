@@ -10,6 +10,12 @@ include HEADER_TEMPLATE;
         <p class="page-description">Consulte e mantenha os dados da equipe atualizados.</p>
     </div>
     <div class="page-actions">
+        <form class="search-form" method="get" action="index.php" role="search">
+            <label class="visually-hidden" for="busca-funcionarios">Buscar funcionário pelo nome</label>
+            <input type="search" class="form-control" id="busca-funcionarios" name="busca"
+                placeholder="Buscar funcionário" maxlength="100" value="<?php echo h($buscaFuncionario); ?>">
+            <button type="submit" class="btn btn-light"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+        </form>
         <?php if (esta_logado()): ?>
             <a class="btn btn-primary" href="add.php"><i class="fa-solid fa-user-plus"></i> Novo funcionário</a>
         <?php endif; ?>
@@ -19,12 +25,18 @@ include HEADER_TEMPLATE;
 
 <?php exibir_mensagem(); ?>
 
+<?php $mostrarDadosPessoais = esta_logado(); ?>
+
 <div class="table-responsive">
     <table class="table table-hover align-middle">
         <thead>
             <tr>
                 <th>Foto</th>
                 <th>Funcionário</th>
+                <?php if ($mostrarDadosPessoais): ?>
+                    <th>CPF</th>
+                    <th>Telefone</th>
+                <?php endif; ?>
                 <th>Endereço</th>
                 <th>Idade</th>
                 <th>Nascimento</th>
@@ -35,7 +47,7 @@ include HEADER_TEMPLATE;
             <?php if ($funcionarios): ?>
                 <?php foreach ($funcionarios as $item): ?>
                     <tr>
-                        <td>
+                        <td data-label="Foto">
                             <?php if (!empty($item['Foto'])): ?>
                                 <img src="<?php echo h(BASEURL . 'uploads/funcionarios/' . rawurlencode(basename($item['Foto']))); ?>"
                                     alt="Foto de <?php echo h($item['Nome']); ?>" class="employee-thumb">
@@ -45,11 +57,15 @@ include HEADER_TEMPLATE;
                                 </span>
                             <?php endif; ?>
                         </td>
-                        <td class="fw-semibold"><?php echo h($item['Nome']); ?></td>
-                        <td><?php echo h($item['Endereco']); ?></td>
-                        <td><?php echo (int) $item['Idade']; ?> anos</td>
-                        <td><?php echo h(formatData($item['DataNasc'], 'd/m/Y')); ?></td>
-                        <td class="actions text-end text-nowrap">
+                        <td class="fw-semibold" data-label="Funcionário"><?php echo h($item['Nome']); ?></td>
+                        <?php if ($mostrarDadosPessoais): ?>
+                            <td data-label="CPF"><?php echo h(formatar_cpf($item['CPF'] ?? '') ?: '—'); ?></td>
+                            <td data-label="Telefone"><?php echo h(formatar_telefone($item['Telefone'] ?? '') ?: '—'); ?></td>
+                        <?php endif; ?>
+                        <td data-label="Endereço"><?php echo h($item['Endereco']); ?></td>
+                        <td data-label="Idade"><?php echo (int) $item['Idade']; ?> anos</td>
+                        <td data-label="Nascimento"><?php echo h(formatData($item['DataNasc'], 'd/m/Y')); ?></td>
+                        <td class="actions text-end text-nowrap" data-label="Opções">
                             <a href="view.php?id=<?php echo (int) $item['Id']; ?>" class="btn btn-sm btn-action btn-light" title="Visualizar" aria-label="Visualizar funcionário">
                                 <i class="fa-solid fa-eye"></i><span>Visualizar</span>
                             </a>
@@ -69,7 +85,7 @@ include HEADER_TEMPLATE;
                 <?php endforeach; ?>
             <?php else: ?>
                 <tr>
-                    <td colspan="6" class="empty-state">Nenhum funcionário cadastrado ainda.</td>
+                    <td colspan="<?php echo $mostrarDadosPessoais ? 8 : 6; ?>" class="empty-state"><?php echo h($buscaFuncionario !== '' ? 'Nenhum funcionário encontrado com esse filtro.' : 'Nenhum funcionário cadastrado ainda.'); ?></td>
                 </tr>
             <?php endif; ?>
         </tbody>

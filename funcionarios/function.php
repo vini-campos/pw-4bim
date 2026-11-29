@@ -4,11 +4,13 @@ ob_start();
 include('../config.php');
 include(DBAPI);
 include_once('../inc/auth.php');
+include_once __DIR__ . '/../inc/validation.php';
 
 const FUNCIONARIOS_TABELA = 'Funcionario';
 
 $funcionarios = null;
 $funcionario = null;
+$buscaFuncionario = '';
 
 function definir_erro($mensagens)
 {
@@ -37,16 +39,22 @@ function calcularIdade($dataNasc)
 function dadosFuncionario($origem)
 {
 	$dataNasc = trim($origem['DataNasc'] ?? '');
+	$cpf = $origem['CPF'] ?? '';
+	$telefone = $origem['Telefone'] ?? '';
 
 	return [
 		'Nome' => trim($origem['Nome'] ?? ''),
 		'Endereco' => trim($origem['Endereco'] ?? ''),
 		'Idade' => calcularIdade($dataNasc), // ignora qualquer Idade vinda do formulário
 		'DataNasc' => $dataNasc,
+		'CPF' => preg_replace('/\D/', '', is_string($cpf) ? $cpf : ''),
+		'CPF_EntradaValida' => is_string($cpf) && preg_match('/^[0-9.\-\s]*$/', $cpf) === 1,
+		'Telefone' => preg_replace('/\D/', '', is_string($telefone) ? $telefone : ''),
+		'Telefone_EntradaValida' => is_string($telefone) && validar_telefone($telefone),
 	];
 }
 
-function validarFuncionario($dados)
+function validarFuncionario($dados, $idAtual = 0)
 {
 	$erros = [];
 
@@ -62,12 +70,27 @@ function validarFuncionario($dados)
 		$erros[] = 'O Endereço aceita no máximo 50 caracteres.';
 	}
 
-	$dataNasc = DateTime::createFromFormat('!Y-m-d', $dados['DataNasc']);
-	$errosData = DateTime::getLastErrors();
-	if (!$dataNasc || ($errosData && ($errosData['warning_count'] || $errosData['error_count']))
-		|| $dataNasc->format('Y-m-d') !== $dados['DataNasc']
-		|| $dataNasc > new DateTime('today')) {
+	if (empty($dados['CPF_EntradaValida'])) {
+		$erros[] = 'Informe o CPF apenas com números, pontos e hífen.';
+	} elseif ($dados['CPF'] === '') {
+		$erros[] = 'O campo CPF é obrigatório.';
+	} elseif (!validar_cpf($dados['CPF'])) {
+		$erros[] = 'CPF inválido.';
+	} else {
+		$outro = find_by(FUNCIONARIOS_TABELA, 'CPF', $dados['CPF']);
+		if ($outro && (int) $outro['Id'] !== (int) $idAtual) {
+			$erros[] = 'Já existe um funcionário cadastrado com esse CPF.';
+		}
+	}
+
+	if (empty($dados['Telefone_EntradaValida'])) {
+		$erros[] = 'Informe um telefone válido com DDD e 10 ou 11 dígitos.';
+	}
+
+	if (!validar_data_nascimento($dados['DataNasc'])) {
 		$erros[] = 'Informe uma data de nascimento válida, que não seja futura.';
+	} elseif (!validar_idade_minima($dados['DataNasc'], IDADE_MINIMA_NASCIMENTO)) {
+		$erros[] = 'O funcionário deve ter pelo menos 16 anos completos.';
 	} elseif ((int) $dados['Idade'] > 120) {
 		$erros[] = 'A data de nascimento resulta em uma idade maior que 120 anos.';
 	}
@@ -128,8 +151,9 @@ function apagarFotoFuncionario($nomeArquivo)
 
 function index()
 {
-	global $funcionarios;
-	$funcionarios = find_all(FUNCIONARIOS_TABELA, 'Nome');
+	global $funcionarios, $buscaFuncionario;
+	$buscaFuncionario = isset($_GET['busca']) && is_string($_GET['busca']) ? trim($_GET['busca']) : '';
+	$funcionarios = find_all_by_name(FUNCIONARIOS_TABELA, 'Nome', $buscaFuncionario, 'Nome');
 }
 
 function view($id = null)
@@ -173,6 +197,8 @@ function add()
 		'Endereco' => $dados['Endereco'],
 		'Idade' => (int) $dados['Idade'],
 		'DataNasc' => $dados['DataNasc'] . ' 00:00:00',
+		'CPF' => $dados['CPF'],
+		'Telefone' => $dados['Telefone'],
 	];
 	if ($foto) {
 		$registro['Foto'] = $foto;
@@ -206,7 +232,7 @@ function edit()
 
 	if (isset($_POST['funcionario'])) {
 		$dados = dadosFuncionario($_POST['funcionario']);
-		$erros = validarFuncionario($dados);
+		$erros = validarFuncionario($dados, $id);
 		if ($erros) {
 			definir_erro($erros);
 			$funcionario = array_merge($atual, $dados);
@@ -224,6 +250,8 @@ function edit()
 			'Endereco' => $dados['Endereco'],
 			'Idade' => (int) $dados['Idade'],
 			'DataNasc' => $dados['DataNasc'] . ' 00:00:00',
+			'CPF' => $dados['CPF'],
+			'Telefone' => $dados['Telefone'],
 		];
 		if ($foto) {
 			$registro['Foto'] = $foto;

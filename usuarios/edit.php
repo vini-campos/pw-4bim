@@ -38,23 +38,52 @@ $fotoAtual = foto_usuario_url($usuario['Foto_usu'] ?? null);
                 <option value="0" <?php echo (string) $usuario['Nivel_usu'] === '0' ? 'selected' : ''; ?>>Comum</option>
                 <option value="1" <?php echo (string) $usuario['Nivel_usu'] === '1' ? 'selected' : ''; ?>>Admin</option>
             </select>
-            <small class="form-hint"><?php echo $ehEu ? 'Seu próprio perfil não pode ser alterado.' : 'Admin também gerencia usuários.'; ?></small>
+            <small class="form-hint"><?php echo $ehEu ? 'Seu próprio perfil não pode ser alterado.' : ''?></small>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label for="data_nascimento">Data de nascimento</label>
+            <input type="date" class="form-control" id="data_nascimento" name="usuario[DataNasc_usu]"
+                max="<?php echo h(data_maxima_nascimento(IDADE_MINIMA_NASCIMENTO)); ?>"
+                value="<?php echo h($usuario['DataNasc_usu'] ?? ''); ?>" required>
+        </div>
+        <div class="form-group col-md-3">
+            <label for="cpf_usuario">CPF</label>
+            <input type="text" class="form-control cpf-mask" id="cpf_usuario" name="usuario[CPF_usu]"
+                inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required
+                value="<?php echo h(formatar_cpf($usuario['CPF_usu'] ?? '')); ?>">
+        </div>
+        <div class="form-group col-md-3">
+            <label for="rua">Rua</label>
+            <input type="text" class="form-control" id="rua" name="usuario[Rua_usu]" maxlength="120" required
+                value="<?php echo h($usuario['Rua_usu'] ?? ''); ?>">
+        </div>
+        <div class="form-group col-md-3">
+            <label for="telefone_usuario">Telefone</label>
+            <input type="tel" class="form-control telefone-mask" id="telefone_usuario" name="usuario[Telefone_usu]"
+                inputmode="tel" maxlength="15" placeholder="(00) 00000-0000" autocomplete="tel" required
+                value="<?php echo h(formatar_telefone($usuario['Telefone_usu'] ?? '')); ?>">
         </div>
     </div>
 
     <div class="row mt-3">
         <div class="form-group col-md-4">
-            <label for="foto">Foto</label>
+            <label for="foto">Alterar foto</label>
             <input type="file" class="form-control" id="foto" name="foto"
                 accept="image/png, image/jpeg, image/gif, image/webp">
             <small class="form-hint">JPG, PNG, GIF ou WEBP, até 2MB.</small>
 
-            <?php if ($fotoAtual): ?>
-                <div class="image-preview">
+            <div class="image-preview">
+                <?php if ($fotoAtual): ?>
                     <img src="<?php echo h($fotoAtual); ?>" alt="Foto atual">
                     <span>Foto atual</span>
-                </div>
-            <?php endif; ?>
+                <?php else: ?>
+                    <span class="employee-thumb employee-placeholder" style="width:64px;height:64px;flex:0 0 64px;" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+                    <span>Sem foto cadastrada</span>
+                <?php endif; ?>
+            </div>
 
             <div id="foto-preview-wrapper" class="image-preview" style="display: none;">
                 <img id="foto-preview" src="" alt="Prévia da foto selecionada">
@@ -71,7 +100,7 @@ $fotoAtual = foto_usuario_url($usuario['Foto_usu'] ?? null);
                     <label class="form-check-label" for="ativo">Usuário ativo</label>
                 </div>
                 <?php if ($ehEu): ?>
-                    <small class="form-hint">Você não pode alterar o seu próprio perfil nem se desativar.</small>
+                    <small class="form-hint">Você não pode se desativar.</small>
                 <?php endif; ?>
             </div>
         </div>
