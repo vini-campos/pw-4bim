@@ -1,6 +1,0 @@
-ALTER TABLE Usuarios
-  ADD COLUMN DataNasc_usu DATE NULL,
-  ADD COLUMN CPF_usu VARCHAR(11) NULL,
-  ADD COLUMN Rua_usu VARCHAR(120) NULL,
-  ADD COLUMN Telefone_usu VARCHAR(20) NULL,
-  ADD UNIQUE KEY uq_Usuarios_CPF_usu (CPF_usu);
